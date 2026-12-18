@@ -16,10 +16,7 @@ export const postRateLimitMiddleware = createMiddleware(
 );
 
 export const getPostsRateLimitMiddleware = createMiddleware(
-    async (c: Context, next) => {
-        const env: Env = c.env;
-        const sessionKey = await getSignedCookie(c, env.EN_SECRET, 'sessionKey') as string;
-        console.log(sessionKey);
+    async (_c: Context, next) => {
         // TODO
 
         await next();

@@ -97,7 +97,11 @@ export async function uploadAttachment(c: Context) {
 
 export async function getAttachmentDetails(c: Context) {
     const env: Env = c.env;
-    const filename: string = c.req.param('filename');
+    const filename = c.req.param('filename');
+
+    if (!filename) {
+        return c.text('No filename provided', { status: 400 });
+    }
 
     try {
         // Get the object details from R2
@@ -127,7 +131,7 @@ export async function deleteAttachment(c: Context) {
     // Check if user is authenticated
     if (!userId) return c.text('Unauthorized', { status: 403 });
 
-    const filename: string = c.req.param('filename');
+    const filename = c.req.param('filename');
 
     if (!filename) {
         return c.text('No filename provided', { status: 400 });

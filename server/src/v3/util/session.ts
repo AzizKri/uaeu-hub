@@ -75,11 +75,12 @@ export async function createSession(c: Context, userId: string, isAnonymous: boo
 }
 
 export async function createAnonymousSession(c: Context): Promise<ResolvedSession> {
+    const env: Env = c.env;
     const username = `anon_${randomToken(8)}`;
     const id = crypto.randomUUID();
     const publicId = createPublicId();
 
-    const result = await c.env.DB.prepare(`
+    const result = await env.DB.prepare(`
         INSERT INTO user (id, public_id, username, displayname, is_anonymous)
         VALUES (?, ?, ?, 'Anonymous', 1)
         RETURNING id
@@ -92,11 +93,12 @@ export async function createAnonymousSession(c: Context): Promise<ResolvedSessio
 }
 
 export async function resolveSession(c: Context): Promise<ResolvedSession | null> {
-    const sessionKey = await getSignedCookie(c, c.env.EN_SECRET, 'sessionKey') as string | false;
+    const env: Env = c.env;
+    const sessionKey = await getSignedCookie(c, env.EN_SECRET, 'sessionKey') as string | false;
     if (!sessionKey) return null;
 
     const sessionId = await hashSessionKey(sessionKey);
-    const row = await c.env.DB.prepare(`
+    const row = await env.DB.prepare(`
         SELECT
             session.id,
             session.user_id,
