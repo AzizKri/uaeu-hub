@@ -32,4 +32,4 @@ jobs:
 
             - name: Run build
               working-directory: ./websocket-server
-              run: tsc
+              run: npm run server
