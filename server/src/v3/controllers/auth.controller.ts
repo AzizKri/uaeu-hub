@@ -80,13 +80,19 @@ function publicUser(row: AuthUserRow) {
     };
 }
 
+function getValidatedJson<T>(c: Context): T {
+    return (c.req as unknown as { valid: (target: 'json') => unknown }).valid('json') as T;
+}
+
 function passwordPepper(c: Context): string {
-    if (!c.env.PASSWORD_PEPPER) throw new Error('PASSWORD_PEPPER is not configured');
-    return c.env.PASSWORD_PEPPER;
+    const env: Env = c.env;
+    if (!env.PASSWORD_PEPPER) throw new Error('PASSWORD_PEPPER is not configured');
+    return env.PASSWORD_PEPPER;
 }
 
 async function selectAuthUser(c: Context, userId: string): Promise<AuthUserRow | null> {
-    return c.env.DB.prepare(`
+    const env: Env = c.env;
+    return env.DB.prepare(`
         SELECT
             id,
             public_id,
@@ -106,7 +112,8 @@ async function selectAuthUser(c: Context, userId: string): Promise<AuthUserRow |
 }
 
 async function selectUserWithPassword(c: Context, identifier: string): Promise<UserWithPasswordRow | null> {
-    return c.env.DB.prepare(`
+    const env: Env = c.env;
+    return env.DB.prepare(`
         SELECT
             id,
             public_id,
@@ -131,7 +138,8 @@ async function selectUserWithPassword(c: Context, identifier: string): Promise<U
 }
 
 async function emailExists(c: Context, email: string, exceptUserId?: string): Promise<boolean> {
-    const row = await c.env.DB.prepare(`
+    const env: Env = c.env;
+    const row = await env.DB.prepare(`
         SELECT id FROM user
         WHERE LOWER(email) = LOWER(?)
             AND (? IS NULL OR id != ?)
@@ -141,7 +149,8 @@ async function emailExists(c: Context, email: string, exceptUserId?: string): Pr
 }
 
 async function usernameExists(c: Context, username: string, exceptUserId?: string): Promise<boolean> {
-    const row = await c.env.DB.prepare(`
+    const env: Env = c.env;
+    const row = await env.DB.prepare(`
         SELECT id FROM user
         WHERE LOWER(username) = LOWER(?)
             AND (? IS NULL OR id != ?)
@@ -218,7 +227,8 @@ export async function checkUsername(c: Context) {
 }
 
 export async function signup(c: Context) {
-    const body = c.req.valid('json') as SignupBody;
+    const env: Env = c.env;
+    const body = getValidatedJson<SignupBody>(c);
     const username = body.username.trim().toLowerCase();
     const displayname = body.displayname?.trim() || username;
     const email = body.email.trim().toLowerCase();
@@ -274,7 +284,7 @@ export async function signup(c: Context) {
 
     await deleteCurrentSession(c, false);
 
-    const inserted = await c.env.DB.prepare(`
+    const inserted = await env.DB.prepare(`
         INSERT INTO user (
             id,
             public_id,
@@ -296,7 +306,7 @@ export async function signup(c: Context) {
 }
 
 export async function login(c: Context) {
-    const body = c.req.valid('json') as LoginBody;
+    const body = getValidatedJson<LoginBody>(c);
     const user = await selectUserWithPassword(c, body.identifier.trim());
 
     if (!user || dbBool(user.is_anonymous) || !user.password || !user.salt) {
@@ -357,10 +367,11 @@ export async function sendEmailVerification(c: Context) {
 }
 
 export async function verifyEmail(c: Context) {
+    const env: Env = c.env;
     const token = c.req.query('token');
     if (!token) return c.json({ message: 'Verification token is required' }, 400);
 
-    const row = await c.env.DB.prepare(`
+    const row = await env.DB.prepare(`
         SELECT token, user_id, email, used, created_at
         FROM email_verification
         WHERE token = ?
@@ -388,8 +399,9 @@ export async function verifyEmail(c: Context) {
 }
 
 export async function sendForgotPasswordEmail(c: Context) {
-    const { email } = c.req.valid('json') as { email: string };
-    const user = await c.env.DB.prepare(`
+    const env: Env = c.env;
+    const { email } = getValidatedJson<{ email: string }>(c);
+    const user = await env.DB.prepare(`
         SELECT
             id,
             public_id,
@@ -417,11 +429,12 @@ export async function sendForgotPasswordEmail(c: Context) {
 }
 
 export async function resetPassword(c: Context) {
+    const env: Env = c.env;
     const token = c.req.query('token');
-    const { newPassword } = c.req.valid('json') as { newPassword: string };
+    const { newPassword } = getValidatedJson<{ newPassword: string }>(c);
     if (!token) return c.json({ message: 'Password reset token is required' }, 400);
 
-    const row = await c.env.DB.prepare(`
+    const row = await env.DB.prepare(`
         SELECT token, user_id, used, created_at
         FROM password_reset
         WHERE token = ?
@@ -457,11 +470,12 @@ export async function resetPassword(c: Context) {
 }
 
 export async function changePassword(c: Context) {
+    const env: Env = c.env;
     const userId = c.get('userId') as string | undefined;
     if (!userId) return c.json({ message: 'Not authenticated' }, 401);
 
-    const { currentPassword, newPassword } = c.req.valid('json') as { currentPassword: string; newPassword: string };
-    const user = await c.env.DB.prepare(`
+    const { currentPassword, newPassword } = getValidatedJson<{ currentPassword: string; newPassword: string }>(c);
+    const user = await env.DB.prepare(`
         SELECT
             id,
             public_id,
@@ -507,17 +521,18 @@ export async function changePassword(c: Context) {
 }
 
 export async function changeEmail(c: Context) {
+    const env: Env = c.env;
     const userId = c.get('userId') as string | undefined;
     if (!userId) return c.json({ message: 'Not authenticated' }, 401);
 
-    const { email, password } = c.req.valid('json') as { email: string; password: string };
+    const { email, password } = getValidatedJson<{ email: string; password: string }>(c);
     const normalizedEmail = email.trim().toLowerCase();
 
     if (await emailExists(c, normalizedEmail, userId)) {
         return c.json({ message: 'Email is already in use' }, 409);
     }
 
-    const user = await c.env.DB.prepare(`
+    const user = await env.DB.prepare(`
         SELECT
             id,
             public_id,

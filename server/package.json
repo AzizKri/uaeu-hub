@@ -15,18 +15,14 @@
         "npm": ">=11 <12"
     },
     "devDependencies": {
-        "@cloudflare/vitest-pool-workers": "0.16.5",
-        "cloudflare": "6.2.0",
-        "jest-extended": "7.0.0",
-        "miniflare": "4.20260511.0",
+        "@cloudflare/vitest-plugin": "1.13.0",
         "typescript": "6.0.3",
-        "vitest": "4.1.6",
-        "wrangler": "4.91.0"
+        "vitest": "5.1.2",
+        "wrangler": "4.176.0"
     },
     "dependencies": {
-        "hono": "4.12.18",
-        "hono-rate-limiter": "0.5.3",
-        "nanoid": "5.1.11",
-        "zod": "4.4.3"
+        "hono": "4.13.27",
+        "nanoid": "6.0.2",
+        "zod": "4.6.7"
     }
 }

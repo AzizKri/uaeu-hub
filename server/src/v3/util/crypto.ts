@@ -2,8 +2,8 @@ const HASH_ALGORITHM = 'SHA-256';
 const ITERATIONS = 100000;
 const KEY_LENGTH = 32;
 
-// Convert string to ArrayBuffer
-function encodeText(text: string): ArrayBuffer {
+// Convert string to Uint8Array
+function encodeText(text: string): Uint8Array<ArrayBuffer> {
     return new TextEncoder().encode(text);
 }
 

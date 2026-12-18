@@ -328,7 +328,7 @@ export async function searchUserForCommunity(c: Context) {
 export async function getUserByUsername(c: Context) {
 	// api.uaeu.chat/user/:username
 	const env: Env = c.env;
-	const username: string = c.req.param('username');
+	const username = c.req.param('username') ?? '';
 
 	// This is likely impossible but yeah
 	if (username === '') return c.text('Bad Request', 400);
